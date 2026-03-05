@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>实物展示文化墙设计智能体 · 提示词生成器（产品 · 奖杯 · 工具 · 真实嵌入）</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #4a5058;
+            font-family: 'Microsoft YaHei', 'PingFang SC', 'Helvetica Neue', 'Segoe UI', Roboto, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 30px 20px;
+        }
+
+        .agent-card {
+            max-width: 1600px;
+            width: 100%;
+            background: #f8f6f2;
+            border-radius: 60px 60px 40px 40px;
+            box-shadow: 0 40px 70px -20px #2f353d, 0 0 0 1px rgba(160, 150, 140, 0.5) inset;
+            overflow: hidden;
+        }
+
+        /* 头部 — 实物展示文化墙设计智能体 */
+        .agent-header {
+            background: #4a3f3a;  /* 深灰褐，稳重感 */
+            padding: 32px 50px 24px 50px;
+            border-bottom: 6px solid #c9b5a0;  /* 米色点缀 */
+        }
+
+        .agent-title {
+            display: flex;
+            align-items: center;
+            gap: 18px;
+            flex-wrap: wrap;
+        }
+
+        .agent-title h1 {
+            font-size: 38px;
+            font-weight: 500;
+            color: #ffffff;
+            letter-spacing: 2px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .agent-tag {
+            background: #c9b5a0;
+            color: #3a302b;
+            font-size: 20px;
+            font-weight: 700;
+            padding: 10px 30px;
+            border-radius: 60px;
+            letter-spacing: 2px;
+        }
+
+        .agent-sub {
+            font-size: 20px;
+            color: #e5ddd5;
+            font-weight: 300;
+            margin-top: 12px;
+            border-left: 4px solid #c9b5a0;
+            padding-left: 24px;
+        }
+
+        /* 双栏主体 */
+        .workspace {
+            display: flex;
+            flex-wrap: wrap;
+        }
+
+        /* 左侧输入区 — 空间信息 */
+        .input-panel {
+            flex: 1.2;
+            min-width: 450px;
+            background: #ffffff;
+            padding: 48px 42px;
+            border-right: 1px solid #ddd6cd;
+        }
+
+        .input-panel h2 {
+            font-size: 32px;
+            font-weight: 500;
+            color: #4a3f3a;
+            margin-bottom: 16px;
+            border-bottom: 3px solid #c9b5a0;
+            padding-bottom: 20px;
+        }
+
+        .input-group {
+            margin-bottom: 32px;
+        }
+
+        .input-group label {
+            display: block;
+            font-size: 20px;
+            font-weight: 600;
+            color: #5a4e48;
+            margin-bottom: 12px;
+            letter-spacing: 0.8px;
+        }
+
+        .input-group input, .input-group textarea {
+            width: 100%;
+            padding: 18px 24px;
+            font-size: 18px;
+            background: #fafafa;
+            border: 2px solid #ddd6cd;
+            border-radius: 20px;
+            transition: 0.2s;
+            color: #333333;
+            font-weight: 400;
+            resize: vertical;
+            font-family: inherit;
+        }
+
+        .input-group input:focus, .input-group textarea:focus {
+            border-color: #b99a7a;
+            outline: none;
+            box-shadow: 0 0 0 5px rgba(185, 154, 122, 0.2);
+        }
+
+        .input-group textarea {
+            min-height: 240px;
+            line-height: 1.7;
+        }
+
+        .helper-note {
+            background: #f5f0ea;
+            border-radius: 18px;
+            padding: 22px 26px;
+            margin: 40px 0 28px;
+            font-size: 17px;
+            color: #4a3f3a;
+            border-left: 10px solid #b99a7a;
+        }
+
+        .helper-note p {
+            margin: 8px 0;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .generate-btn {
+            background: #4a3f3a;
+            border: none;
+            width: 100%;
+            padding: 26px 18px;
+            font-size: 32px;
+            font-weight: 600;
+            color: #ffffff;
+            letter-spacing: 6px;
+            border-radius: 60px;
+            cursor: pointer;
+            transition: 0.2s;
+            box-shadow: 0 15px 30px rgba(0,0,0,0.2);
+            border-bottom: 5px solid #c9b5a0;
+            margin-top: 30px;
+        }
+
+        .generate-btn:hover {
+            background: #362e2a;
+            transform: translateY(-3px);
+            box-shadow: 0 25px 40px rgba(0, 0, 0, 0.25);
+        }
+
+        /* 右侧输出区 — 10组实物展示文化墙话题词 */
+        .output-panel {
+            flex: 2;
+            background: #f5f0ea;
+            padding: 48px 42px;
+            max-height: 950px;
+            overflow-y: auto;
+        }
+
+        .output-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+        }
+
+        .output-header h2 {
+            font-size: 32px;
+            font-weight: 500;
+            color: #4a3f3a;
+        }
+
+        .count-badge {
+            background: #c9b5a0;
+            color: #4a3f3a;
+            font-size: 22px;
+            font-weight: 700;
+            padding: 8px 30px;
+            border-radius: 40px;
+        }
+
+        .prompt-list {
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+        }
+
+        .prompt-card {
+            background: #ffffffec;
+            backdrop-filter: blur(2px);
+            border: 1px solid #ddd6cd;
+            border-radius: 28px;
+            padding: 26px 30px;
+            box-shadow: 0 6px 18px rgba(0,0,0,0.04);
+            transition: 0.2s;
+            font-size: 18px;
+            line-height: 1.7;
+            color: #333333;
+            letter-spacing: 0.3px;
+            position: relative;
+        }
+
+        .prompt-card:hover {
+            background: #ffffff;
+            border-color: #b99a7a;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.08);
+        }
+
+        .prompt-index {
+            display: inline-block;
+            background: #4a3f3a;
+            color: #ffffff;
+            font-weight: 600;
+            font-size: 18px;
+            padding: 5px 18px;
+            border-radius: 40px;
+            margin-bottom: 15px;
+            letter-spacing: 1px;
+        }
+
+        .prompt-text {
+            font-weight: 400;
+            margin-bottom: 15px;
+        }
+
+        .copy-btn {
+            background: #c9b5a0;
+            color: #4a3f3a;
+            border: none;
+            border-radius: 30px;
+            padding: 10px 25px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            border: 1px solid #b99a7a;
+            margin-top: 5px;
+        }
+
+        .copy-btn:hover {
+            background: #b99a7a;
+            color: #ffffff;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 10px rgba(0,0,0,0.1);
+        }
+
+        .copy-btn.copied {
+            background: #4caf50;
+            color: white;
+            border-color: #388e3c;
+        }
+
+        .footer-note {
+            margin-top: 35px;
+            font-size: 18px;
+            color: #9a8b7a;
+            text-align: right;
+            border-top: 2px dashed #c9b5a0;
+            padding-top: 22px;
+        }
+
+        /* 占位提示 */
+        .placeholder-prompt {
+            color: #b3a392;
+            font-style: italic;
+            background: #ece4db;
+            border-radius: 24px;
+            padding: 30px;
+            text-align: center;
+            font-size: 22px;
+            border: 2px dashed #b99a7a;
+        }
+    </style>
+</head>
+<body>
+    <div class="agent-card">
+        <!-- 头部：实物展示文化墙设计智能体 -->
+        <div class="agent-header">
+            <div class="agent-title">
+                <h1>实物展示文化墙设计智能体</h1>
+                <span class="agent-tag">产品 · 奖杯 · 工具 · 真实嵌入</span>
+            </div>
+            <div class="agent-sub">专注于企业展厅/品牌馆/零售空间/展览 · 展示盒/支架/悬挂 · 真实感强</div>
+        </div>
+
+        <!-- 左右工作区 -->
+        <div class="workspace">
+            <!-- 左侧输入：空间信息 -->
+            <div class="input-panel">
+                <h2>🏆 输入空间信息</h2>
+                
+                <div class="input-group">
+                    <label>空间类型</label>
+                    <input type="text" id="spaceType" placeholder="例：企业展厅 / 品牌体验馆 / 荣誉室" value="企业荣誉展厅">
+                </div>
+
+                <div class="input-group">
+                    <label>文化墙主题</label>
+                    <input type="text" id="theme" placeholder="例：荣耀时刻 · 匠心之作" value="荣耀时刻 · 匠心之作">
+                </div>
+
+                <div class="input-group">
+                    <label>📋 文化墙内容 (产品、工具、奖杯奖牌及装饰实物元素等)</label>
+                    <textarea id="content" rows="12">固定标题区：荣誉见证 · 实力呈现
+实物类型1：各类奖杯 · 金色银色奖杯 · 水晶奖杯 · 奖牌悬挂
+实物类型2：核心产品样品 · 工业设计产品 · 科技产品实物
+实物类型3：历史工具与设备 · 经典产品原型 · 纪念物品
+实物类型4：荣誉证书 · 裱框奖状 · 授权牌匾
+实物类型5：行业认证标识 · 纪念徽章 · 定制工艺品
+展示方式：透明亚克力展示盒 · 金属悬挂架 · 木质托架 · 嵌入式壁龛
+灯光设计：重点射灯聚焦 · 展示盒内灯光 · 背景洗墙灯</textarea>
+                </div>
+
+                <div class="helper-note">
+                    <p>✔ 输出10组独立实物展示文化墙AI话题词，每组以“文化墙正面完全展示。”结尾</p>
+                    <p>✔ 正面垂直视角 · 方正平面墙体 · 真实空间 · 展示盒/支架/壁龛 · 真实感强</p>
+                    <p>✔ 强调实物陈列 · 真实质感 · 冲击力 · 每组带复制按钮</p>
+                </div>
+
+                <button class="generate-btn" id="generateBtn">生 成 10 组 话 题 词</button>
+            </div>
+
+            <!-- 右侧输出区：10组实物展示文化墙提示词 -->
+            <div class="output-panel" id="outputPanel">
+                <div class="output-header">
+                    <h2>即梦AI · 实物展示文化墙话题词</h2>
+                    <span class="count-badge" id="countDisplay">0 / 10</span>
+                </div>
+                <div class="prompt-list" id="promptList">
+                    <!-- 初始占位 -->
+                    <div class="placeholder-prompt">
+                        输入空间信息并点击生成，将出现10组专业实物展示文化墙提示词<br>
+                        <span style="font-size: 16px; opacity: 0.7;">(正面完全展示 · 奖杯/产品/工具 · 真实陈列)</span>
+                    </div>
+                </div>
+                <div class="footer-note">
+                    ⚡ 每组均为完整一句或多句连续描述 · 点击复制按钮即可粘贴到即梦AI
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (function() {
+            // 获取DOM元素
+            const spaceTypeInput = document.getElementById('spaceType');
+            const themeInput = document.getElementById('theme');
+            const contentInput = document.getElementById('content');
+            const generateBtn = document.getElementById('generateBtn');
+            const promptListDiv = document.getElementById('promptList');
+            const countDisplay = document.getElementById('countDisplay');
+
+            // 清空并显示加载状态
+            function setLoading() {
+                promptListDiv.innerHTML = `<div class="placeholder-prompt">⏳ 正在生成10组实物展示文化墙话题词，请稍候...</div>`;
+                countDisplay.innerText = '0 / 10';
+            }
+
+            // 复制功能
+            function setupCopyButtons() {
+                document.querySelectorAll('.copy-btn').forEach(btn => {
+                    btn.addEventListener('click', function(e) {
+                        const promptText = this.getAttribute('data-prompt');
+                        navigator.clipboard.writeText(promptText).then(() => {
+                            // 显示复制成功状态
+                            const originalText = this.innerHTML;
+                            this.innerHTML = '✓ 已复制';
+                            this.classList.add('copied');
+                            
+                            setTimeout(() => {
+                                this.innerHTML = originalText;
+                                this.classList.remove('copied');
+                            }, 2000);
+                        }).catch(err => {
+                            alert('复制失败，请手动复制');
+                        });
+                    });
+                });
+            }
+
+            // 核心生成函数：根据输入产生10组实物展示文化墙提示词
+            function generatePrompts(spaceType, theme, content) {
+                // 将内文按行拆分，提取关键描述
+                const lines = content.split('\n').filter(line => line.trim() !== '');
+                
+                // 提取各板块描述
+                const fixedTitle = lines.find(l => l.includes('固定标题')) || '固定标题区：荣誉见证 · 实力呈现';
+                const type1 = lines.find(l => l.includes('实物类型1')) || '实物类型1：各类奖杯 · 金色银色奖杯 · 水晶奖杯';
+                const type2 = lines.find(l => l.includes('实物类型2')) || '实物类型2：核心产品样品 · 工业设计产品';
+                const type3 = lines.find(l => l.includes('实物类型3')) || '实物类型3：历史工具与设备 · 经典产品原型';
+                const type4 = lines.find(l => l.includes('实物类型4')) || '实物类型4：荣誉证书 · 裱框奖状 · 授权牌匾';
+                const type5 = lines.find(l => l.includes('实物类型5')) || '实物类型5：行业认证标识 · 纪念徽章';
+                const display = lines.find(l => l.includes('展示方式')) || '展示方式：透明亚克力展示盒 · 金属悬挂架 · 木质托架';
+                const light = lines.find(l => l.includes('灯光设计')) || '灯光设计：重点射灯聚焦 · 展示盒内灯光';
+
+                // 10种不同的实物展示组合
+                const displaySet = [
+                    '采用嵌入式壁龛设计，每件实物放置于独立壁龛中，壁龛内衬绒布，前方无玻璃遮挡，重点射灯聚焦',
+                    '透明亚克力展示盒错落分布，盒内放置奖杯与产品，盒内置LED灯，背景木质格栅，轨道射灯洗墙',
+                    '金属悬挂架系统，奖牌悬挂于金属杆上，产品放置于木质托架，展示盒内灯光照明，层次分明',
+                    '多层木质层板，每层放置不同实物，透明亚克力罩保护，层板下暗藏灯带，背景深色艺术涂料',
+                    '壁挂式玻璃展示柜，柜内分层陈列奖杯与产品，柜内顶部射灯，柜体嵌入式安装，整体感强',
+                    '金属网板背景，搭配挂钩悬挂奖牌与工具，透明亚克力展示盒凸出安装，重点照明',
+                    '错落有致的展示盒组合，不同大小盒子穿插，盒内实物精心摆放，盒子边缘嵌入式灯带',
+                    '木质框架结构，每个框架内放置独立实物，框架背部发光，形成立体光影效果',
+                    '旋转展示架设计，部分实物可旋转展示，固定在墙面上，增加互动性，重点照明',
+                    '博物馆式展柜，通长玻璃展示柜，内置多层搁板，实物整齐排列，柜内均匀照明'
+                ];
+
+                const layoutSet = [
+                    '采用网格状布局，每个网格内放置一个展示盒，奖杯与产品交替排列，视觉整齐',
+                    '采用中心放射式布局，中央大型奖杯陈列，四周辐射分布各类产品与奖牌',
+                    '采用对称式布局，左右两侧对称陈列奖杯与产品，中间固定标题区',
+                    '采用自由布局，实物错落有致分布，大小高低穿插，形成丰富视觉节奏',
+                    '采用阶梯式布局，从上至下实物尺寸递增，形成稳定视觉结构',
+                    '采用分区布局，左侧奖杯区，右侧产品区，中间工具与证书区',
+                    '采用阵列式布局，相同尺寸展示盒整齐排列，形成秩序感',
+                    '采用环绕式布局，中央留白放置主题文字，四周环绕实物展示',
+                    '采用纵向三列布局，每列展示不同类型实物，列间留白舒适',
+                    '采用不对称布局，左侧密集陈列，右侧留白与单件精品展示'
+                ];
+
+                const spaceSet = [
+                    '企业荣誉展厅主墙面',
+                    '品牌体验馆核心区',
+                    '产品展示厅背景墙',
+                    '贵宾接待室荣誉墙',
+                    '企业文化长廊展区',
+                    '博物馆企业馆展墙',
+                    '总部大堂形象墙',
+                    '会议室荣誉展示区',
+                    '前台接待区侧墙',
+                    '展览空间精品展区'
+                ];
+
+                const prompts = [];
+
+                for (let i = 0; i < 10; i++) {
+                    const space = spaceSet[i % spaceSet.length];
+                    const displayStyle = displaySet[i % displaySet.length];
+                    const layout = layoutSet[i % layoutSet.length];
+
+                    let prompt = '';
+                    
+                    // 三种句式变化
+                    if (i % 3 === 0) {
+                        prompt = `在${spaceType}的${space}中，一面方正垂直的实物展示文化墙采用${displayStyle}的陈列方式，${layout}，以正面视角完整呈现。墙面左上角设置固定标题区“${theme}”以金属立体字突出，${fixedTitle}采用背光设计。${type1}错落陈列于展示盒与悬挂架上，金属质感在灯光下闪耀；${type2}放置于透明亚克力盒中，细节清晰可见；${type3}以悬挂或托架方式展示，历史感浓厚；${type4}裱框悬挂，荣誉证书整齐排列；${type5}点缀其间，丰富细节。${display}确保实物稳固美观，${light}重点照射每件实物，光影层次丰富。所有固定文字为清晰中文简体，实物之间留白舒适，整体设计真实感强、视觉冲击力突出、高级可落地。文化墙正面完全展示。`;
+                    } else if (i % 3 === 1) {
+                        prompt = `位于${spaceType}${space}的一面完整垂直文化墙，选用${displayStyle}的陈列方式，${layout}，采用正视角无透视构图。墙面作为实物展示区，顶部设置立体主题“${theme}”，${fixedTitle}采用背光工艺。${type1}在展示盒与悬挂架上熠熠生辉；${type2}透明盒内清晰可见；${type3}托架展示历史工具；${type4}裱框证书排列有序；${type5}点缀其间。${display}工艺精良，${light}精准照射每件实物，金属、玻璃、木质质感真实呈现。文字信息清晰易读，射灯与盒内灯光结合营造丰富光影，整体设计实物感强、冲击力足、可落地实施。文化墙正面完全展示。`;
+                    } else {
+                        prompt = `在${spaceType}的${space}中，一面方正平整的实物展示文化墙以${displayStyle}构成，${layout}，正面垂直视角构图。左上固定主题“${theme}”以立体发光字突出，${fixedTitle}区域采用背光设计。${type1}奖杯陈列；${type2}产品展示；${type3}工具悬挂；${type4}证书裱框；${type5}点缀。${display}工艺精良，${light}精准照明。所有实物真实可感，金属光泽、木质纹理、玻璃通透感真实呈现，文字清晰中文，留白舒适，嵌入式灯带与射灯营造丰富光影，整体设计实物冲击力强、层次丰富、专业可落地。文化墙正面完全展示。`;
+                    }
+
+                    // 确保结尾
+                    if (!prompt.endsWith('文化墙正面完全展示。')) {
+                        prompt = prompt.trim() + '文化墙正面完全展示。';
+                    }
+                    
+                    prompts.push(prompt);
+                }
+                return prompts;
+            }
+
+            // 渲染提示词列表（带复制按钮）
+            function renderPrompts(prompts) {
+                if (!prompts || prompts.length === 0) {
+                    promptListDiv.innerHTML = `<div class="placeholder-prompt">无法生成，请检查输入内容</div>`;
+                    countDisplay.innerText = '0 / 10';
+                    return;
+                }
+
+                let html = '';
+                prompts.forEach((prompt, idx) => {
+                    // 转义双引号
+                    const escapedPrompt = prompt.replace(/"/g, '&quot;');
+                    html += `
+                        <div class="prompt-card">
+                            <div class="prompt-index">第 ${idx+1} 组 · 正面实物墙</div>
+                            <div class="prompt-text">${prompt}</div>
+                            <button class="copy-btn" data-prompt="${escapedPrompt}">📋 复制提示词</button>
+                        </div>
+                    `;
+                });
+                promptListDiv.innerHTML = html;
+                countDisplay.innerText = `${prompts.length} / 10`;
+                
+                // 设置复制按钮事件
+                setupCopyButtons();
+            }
+
+            // 生成并显示
+            function handleGenerate() {
+                const spaceType = spaceTypeInput.value.trim() || '企业荣誉展厅';
+                const theme = themeInput.value.trim() || '荣耀时刻 · 匠心之作';
+                let content = contentInput.value.trim();
+                if (content === '') {
+                    content = `固定标题区：荣誉见证 · 实力呈现
+实物类型1：各类奖杯 · 金色银色奖杯 · 水晶奖杯 · 奖牌悬挂
+实物类型2：核心产品样品 · 工业设计产品 · 科技产品实物
+实物类型3：历史工具与设备 · 经典产品原型 · 纪念物品
+实物类型4：荣誉证书 · 裱框奖状 · 授权牌匾
+实物类型5：行业认证标识 · 纪念徽章 · 定制工艺品
+展示方式：透明亚克力展示盒 · 金属悬挂架 · 木质托架 · 嵌入式壁龛
+灯光设计：重点射灯聚焦 · 展示盒内灯光 · 背景洗墙灯`;
+                }
+
+                setLoading();
+
+                setTimeout(() => {
+                    try {
+                        const prompts = generatePrompts(spaceType, theme, content);
+                        renderPrompts(prompts);
+                    } catch (e) {
+                        promptListDiv.innerHTML = `<div class="placeholder-prompt">生成出错，请稍后重试</div>`;
+                        countDisplay.innerText = '0 / 10';
+                        console.error(e);
+                    }
+                }, 120);
+            }
+
+            // 绑定点击事件
+            generateBtn.addEventListener('click', handleGenerate);
+
+            // 页面加载后自动生成一组示例
+            window.addEventListener('load', () => {
+                setTimeout(() => {
+                    handleGenerate();
+                }, 100);
+            });
+        })();
+    </script>
+</body>
+</html>
